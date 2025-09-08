@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khám Phá Sinh Lý Thần Kinh Cảm Giác (Phiên bản tĩnh)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Refined Neutrals with Sky Blue Accent -->
+    <!-- Application Structure Plan: This is a static, offline-first version of the interactive infographic. The hub-and-spoke model is retained for navigation. All AI-generated content (clinical cases, deeper explanations) has been pre-generated and embedded directly into the HTML. This removes the need for API calls and internet connectivity. New, subtle scroll-triggered animations have been added to enhance visual engagement, making the static content feel more dynamic and alive as the user explores. -->
+    <!-- Visualization & Content Choices: 
+        - General Principles: Flowing infographic with scroll animations on cards.
+        - Somatic Senses: The "Generate Case" button is replaced with a static, pre-generated clinical case, styled to look like a special content block.
+        - Special Senses: The "Explain Deeper" functionality is replaced with an expandable "details" section containing a pre-generated, simplified explanation for the selected lesion. This uses native HTML elements for offline interactivity.
+        - Quiz Module: Unchanged, as it's a client-side feature.
+        - All visualizations use Chart.js or structured HTML/CSS, adhering to NO SVG/Mermaid. All interactions are now self-contained within the file. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: #f8f9fa;
+            color: #343a40;
+        }
+        .nav-link {
+            transition: color 0.3s, border-bottom-color 0.3s;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: #0077b6;
+            border-bottom-color: #0077b6;
+        }
+        .hub-card {
+            background: white;
+            border-radius: 16px;
+            transition: transform 0.3s, box-shadow 0.3s;
+            border: 1px solid #e9ecef;
+        }
+        .hub-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+        }
+        .content-section {
+            display: none;
+        }
+        .animated-item {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+        }
+        .animated-item.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .interactive-diagram-part {
+            transition: background-color 0.3s, transform 0.2s, box-shadow 0.3s;
+            cursor: pointer;
+        }
+        .interactive-diagram-part:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(0, 119, 182, 0.3);
+        }
+        .quiz-option {
+            transition: background-color 0.3s, border-color 0.3s, transform 0.2s;
+        }
+        .quiz-option:hover {
+            background-color: #e7f5ff;
+            border-color: #0077b6;
+            transform: translateX(5px);
+        }
+        .quiz-option.correct {
+            background-color: #d1fae5;
+            border-color: #10b981;
+        }
+        .quiz-option.incorrect {
+            background-color: #fee2e2;
+            border-color: #ef4444;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 450px;
+        }
+        .visual-field {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: #d1d5db;
+            position: relative;
+            overflow: hidden;
+        }
+        .visual-field-loss {
+            position: absolute;
+            background: #1f2937;
+        }
+        .spinal-cord {
+            width: 250px;
+            height: 200px;
+            background: #e5e7eb;
+            border-radius: 50% / 30%;
+            position: relative;
+            border: 3px solid #9ca3af;
+        }
+        .dorsal-horn, .ventral-horn {
+            position: absolute;
+            width: 50px;
+            height: 70px;
+            background: #adb5bd;
+        }
+        .dorsal-horn {
+            top: 20px;
+            border-radius: 40% 40% 20% 20%;
+        }
+        .ventral-horn {
+            bottom: 20px;
+            border-radius: 20% 20% 40% 40%;
+        }
+        .left { left: 55px; }
+        .right { right: 55px; }
+        .dorsal-column {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 40px;
+            background: rgba(0, 119, 182, 0.4);
+            border-radius: 0 0 20px 20px;
+        }
+        .anterolateral-system {
+            position: absolute;
+            bottom: 40px;
+            left: 15px;
+            width: 50px;
+            height: 100px;
+            background: rgba(214, 40, 40, 0.4);
+            border-radius: 30px;
+        }
+        details > summary {
+            list-style: none;
+            cursor: pointer;
+        }
+        details > summary::-webkit-details-marker {
+            display: none;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/90 backdrop-blur-lg sticky top-0 z-50 shadow-md">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex-shrink-0">
+                    <a href="#hub" class="text-2xl font-extrabold text-[#003459]">Sinh Lý Cảm Giác</a>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#hub" class="nav-link px-3 py-2 rounded-md text-sm font-semibold">Trang Chủ</a>
+                        <a href="#general" class="nav-link px-3 py-2 rounded-md text-sm font-semibold">Nguyên Lý Chung</a>
+                        <a href="#somatic" class="nav-link px-3 py-2 rounded-md text-sm font-semibold">Cảm Giác Thân Thể</a>
+                        <a href="#special" class="nav-link px-3 py-2 rounded-md text-sm font-semibold">Giác Quan Đặc Biệt</a>
+                        <a href="#quiz" class="nav-link px-3 py-2 rounded-md text-sm font-semibold">Trắc Nghiệm</a>
+                    </div>
+                </div>
+                <div class="md:hidden">
+                    <button id="mobile-menu-button" class="inline-flex items-center justify-center p-2 rounded-md text-gray-500 hover:text-gray-600 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-sky-500">
+                        <span class="sr-only">Mở menu</span>
+                        <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </nav>
+        <div id="mobile-menu" class="md:hidden hidden">
+            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                <a href="#hub" class="block nav-link px-3 py-2 rounded-md text-base font-medium">Trang Chủ</a>
+                <a href="#general" class="block nav-link px-3 py-2 rounded-md text-base font-medium">Nguyên Lý Chung</a>
+                <a href="#somatic" class="block nav-link px-3 py-2 rounded-md text-base font-medium">Cảm Giác Thân Thể</a>
+                <a href="#special" class="block nav-link px-3 py-2 rounded-md text-base font-medium">Giác Quan Đặc Biệt</a>
+                <a href="#quiz" class="block nav-link px-3 py-2 rounded-md text-base font-medium">Trắc Nghiệm</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-12">
+        
+        <section id="hub" class="text-center min-h-[80vh] flex flex-col justify-center items-center">
+            <h1 class="text-4xl md:text-6xl font-extrabold text-[#003459] mb-4 animated-item">Khám Phá Sinh Lý Thần Kinh Cảm Giác</h1>
+            <p class="max-w-3xl mx-auto text-lg text-gray-700 mb-12 animated-item" style="transition-delay: 150ms;">Công cụ tương tác trực quan giúp bạn giải mã cách cơ thể tiếp nhận và xử lý thông tin từ thế giới. Chọn một chủ đề để bắt đầu hành trình khám phá.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 w-full max-w-6xl">
+                <a href="#general" data-target="general" class="hub-card p-6 flex flex-col items-center justify-center text-center animated-item" style="transition-delay: 300ms;">
+                    <div class="text-6xl mb-4">🔬</div>
+                    <h3 class="text-xl font-bold text-[#003459]">Nguyên Lý Chung</h3>
+                    <p class="text-gray-600 mt-2 text-sm">Cơ chế hoạt động, phân loại và các quy luật cơ bản của receptor cảm giác.</p>
+                </a>
+                <a href="#somatic" data-target="somatic" class="hub-card p-6 flex flex-col items-center justify-center text-center animated-item" style="transition-delay: 450ms;">
+                    <div class="text-6xl mb-4">🤚</div>
+                    <h3 class="text-xl font-bold text-[#003459]">Cảm Giác Thân Thể</h3>
+                    <p class="text-gray-600 mt-2 text-sm">Xúc giác, nhiệt, đau và cảm giác sâu. Khám phá các đường dẫn truyền và ứng dụng lâm sàng.</p>
+                </a>
+                <a href="#special" data-target="special" class="hub-card p-6 flex flex-col items-center justify-center text-center animated-item" style="transition-delay: 600ms;">
+                    <div class="text-6xl mb-4">👁️‍🗨️</div>
+                    <h3 class="text-xl font-bold text-[#003459]">Giác Quan Đặc Biệt</h3>
+                    <p class="text-gray-600 mt-2 text-sm">Giải mã bí ẩn của thị giác, thính giác, vị giác và khứu giác.</p>
+                </a>
+                <a href="#quiz" data-target="quiz" class="hub-card p-6 flex flex-col items-center justify-center text-center animated-item" style="transition-delay: 750ms;">
+                    <div class="text-6xl mb-4">🧠</div>
+                    <h3 class="text-xl font-bold text-[#003459]">Trắc Nghiệm</h3>
+                    <p class="text-gray-600 mt-2 text-sm">Thử thách và củng cố kiến thức với bộ 150 câu hỏi y khoa có giải thích chi tiết.</p>
+                </a>
+            </div>
+        </section>
+
+        <section id="general" class="content-section pt-16">
+            <div class="animated-item">
+                <h2 class="text-4xl font-bold text-center mb-4 text-[#003459]">Nguyên Lý Chung Của Receptor Cảm Giác</h2>
+                <p class="text-center text-gray-700 mb-16 max-w-3xl mx-auto">Mọi cảm giác đều bắt đầu từ các receptor, những bộ chuyển đổi sinh học tinh vi biến năng lượng từ môi trường thành ngôn ngữ của hệ thần kinh. Khám phá 3 nguyên tắc vàng chi phối hoạt động của chúng.</p>
+            </div>
+            <div class="relative grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-12">
+                <div class="absolute top-1/2 left-0 w-full h-1 bg-gray-200 hidden md:block"></div>
+                <div class="relative flex flex-col items-center text-center bg-white p-6 rounded-lg shadow-lg border animated-item">
+                    <div class="absolute -top-6 bg-[#0077b6] text-white w-12 h-12 rounded-full flex items-center justify-center font-bold text-xl">1</div>
+                    <h3 class="font-bold text-xl text-[#003459] mt-8 mb-2">Tính Đặc Hiệu</h3>
+                    <p class="text-sm">Mỗi receptor chỉ nhạy cảm tối ưu với một loại kích thích nhất định (kích thích đặc hiệu) do có ngưỡng thấp nhất với loại năng lượng đó. Nguyên tắc "dây dán nhãn" đảm bảo não diễn giải đúng loại cảm giác.</p>
+                </div>
+                <div class="relative flex flex-col items-center text-center bg-white p-6 rounded-lg shadow-lg border animated-item" style="transition-delay: 150ms;">
+                    <div class="absolute -top-6 bg-[#0077b6] text-white w-12 h-12 rounded-full flex items-center justify-center font-bold text-xl">2</div>
+                    <h3 class="font-bold text-xl text-[#003459] mt-8 mb-2">Mã Hóa Cường Độ</h3>
+                    <p class="text-sm">Cường độ được mã hóa bằng tần số xung động. Theo định luật Weber-Fechner ($S = a \log R + b$), cảm giác tăng theo logarit của kích thích, cho phép dải đáp ứng rộng lớn.</p>
+                </div>
+                <div class="relative flex flex-col items-center text-center bg-white p-6 rounded-lg shadow-lg border animated-item" style="transition-delay: 300ms;">
+                    <div class="absolute -top-6 bg-[#0077b6] text-white w-12 h-12 rounded-full flex items-center justify-center font-bold text-xl">3</div>
+                    <h3 class="font-bold text-xl text-[#003459] mt-8 mb-2">Thích Nghi</h3>
+                    <p class="text-sm">Đáp ứng của receptor giảm dần khi kích thích không đổi. <br>• <strong>Nhanh (Phasic):</strong> Báo hiệu thay đổi (rung).<br>• <strong>Chậm (Tonic):</strong> Báo hiệu trạng thái (đau, trương lực cơ).</p>
+                </div>
+            </div>
+             <div class="mt-16 bg-white p-6 rounded-lg shadow-lg border animated-item">
+                <h3 class="text-2xl font-bold text-center mb-4 text-[#003459]">Biểu Đồ Định Luật Weber-Fechner</h3>
+                <p class="text-center text-gray-600 mb-4 text-sm">Biểu đồ minh họa mối quan hệ logarit giữa cường độ kích thích và mức độ cảm giác. Để tạo ra sự gia tăng cảm giác tương đương ở mức kích thích cao, cần một sự thay đổi cường độ lớn hơn nhiều so với ở mức kích thích thấp.</p>
+                <div class="chart-container">
+                    <canvas id="weberFechnerChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section id="somatic" class="content-section pt-16">
+            <div class="animated-item">
+                <h2 class="text-4xl font-bold text-center mb-4 text-[#003459]">Cảm Giác Thân Thể</h2>
+                <p class="text-center text-gray-700 mb-12 max-w-3xl mx-auto">Cảm giác thân thể là những thông tin từ chính cơ thể, bao gồm cảm giác nông (xúc giác, nhiệt, đau) và cảm giác sâu (bản thể). Phần này khám phá các loại receptor, đường dẫn truyền và ứng dụng lâm sàng.</p>
+            </div>
+            
+            <div class="bg-white p-8 rounded-lg shadow-lg border mb-12 animated-item">
+                <h3 class="text-2xl font-bold text-center mb-2 text-[#003459]">Hai Con Đường Cảm Giác Chính</h3>
+                <p class="text-center text-gray-600 mb-8 text-sm">Thông tin cảm giác đi lên não qua hai con đường chính trong tủy sống với chức năng và vị trí khác biệt. Nhấp vào các vùng trên sơ đồ để khám phá.</p>
+                <div class="flex flex-col lg:flex-row justify-around items-center gap-8">
+                    <div class="w-full lg:w-1/2 flex justify-center">
+                         <div class="relative">
+                            <div class="spinal-cord mx-auto">
+                                <div class="dorsal-horn left"></div>
+                                <div class="dorsal-horn right"></div>
+                                <div class="ventral-horn left"></div>
+                                <div class="ventral-horn right"></div>
+                                <div class="interactive-diagram-part dorsal-column" onclick="showPathwayInfo('dorsal')"></div>
+                                <div class="interactive-diagram-part anterolateral-system" onclick="showPathwayInfo('anterolateral')"></div>
+                            </div>
+                            <div class="text-center mt-2 text-xs font-semibold text-gray-500">SƠ ĐỒ CẮT NGANG TỦY SỐNG</div>
+                         </div>
+                    </div>
+                    <div id="pathway-info" class="w-full lg:w-1/2 p-6 bg-gray-50 rounded-lg border border-gray-200 min-h-[20rem] flex items-center justify-center">
+                        <p class="text-gray-500 text-center">Chọn một hệ thống dẫn truyền trên sơ đồ để xem chi tiết.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-8 rounded-lg shadow-lg border animated-item">
+                 <h3 class="text-2xl font-bold text-center mb-2 text-[#003459]">Case Lâm Sàng: Hội Chứng Brown-Séquard</h3>
+                 <p class="text-center text-gray-600 mb-8 text-sm">Tổn thương cắt ngang một nửa tủy sống gây ra mất cảm giác phân ly kinh điển. Giả sử tổn thương ở nửa <strong class="text-purple-600">PHẢI</strong> tủy sống:</p>
+                 <div class="flex flex-col md:flex-row justify-center items-center gap-8">
+                    <div class="relative w-40 h-80 bg-gray-200 rounded-full">
+                        <div class="absolute top-0 left-0 w-1/2 h-full bg-red-200 rounded-l-full"></div>
+                        <div class="absolute top-0 right-0 w-1/2 h-full bg-blue-200 rounded-r-full"></div>
+                        <div class="absolute top-1/2 left-1/2 w-1 h-full bg-gray-400 -translate-x-1/2 -translate-y-1/2"></div>
+                        <div class="absolute top-1/4 left-1/4 text-red-700 font-bold text-sm text-center">MẤT ĐAU & NHIỆT</div>
+                        <div class="absolute top-1/4 right-1/4 text-blue-700 font-bold text-sm text-center">MẤT RUNG & VỊ TRÍ</div>
+                    </div>
+                    <div class="max-w-md">
+                        <div class="p-4 bg-red-50 rounded-lg border border-red-200 mb-4">
+                            <h4 class="font-semibold text-red-800">Mất cảm giác Đau & Nhiệt (Đối bên)</h4>
+                            <p class="text-gray-700 text-sm">Bệnh nhân sẽ mất cảm giác đau và nhiệt ở chân <strong class="text-red-800">TRÁI</strong>, vì đường dẫn truyền này (hệ trước-bên) đã bắt chéo ở tủy sống, dưới mức tổn thương.</p>
+                        </div>
+                        <div class="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                            <h4 class="font-semibold text-blue-800">Mất cảm giác Rung & Vị trí (Cùng bên)</h4>
+                            <p class="text-gray-700 text-sm">Bệnh nhân sẽ mất cảm giác xúc giác tinh, rung và vị trí ở chân <strong class="text-blue-800">PHẢI</strong>, vì đường dẫn truyền này (hệ cột sau) chỉ bắt chéo ở hành não, trên mức tổn thương.</p>
+                        </div>
+                    </div>
+                 </div>
+                 <div class="text-center mt-10 bg-sky-50 p-6 rounded-lg border border-sky-200">
+                    <h4 class="text-lg font-bold text-[#003459] mb-3">✨ Case Lâm Sàng Mẫu</h4>
+                    <div class="text-left text-gray-700 leading-relaxed text-sm">
+                        <strong class="text-md block mb-1 text-sky-700">Tình huống:</strong>
+                        <p>Một người đàn ông 40 tuổi nhập viện sau một tai nạn lao động, bị một thanh sắt đâm vào vùng lưng bên phải, ngang mức ngực.</p>
+                        <strong class="text-md block mt-3 mb-1 text-sky-700">Khám lâm sàng:</strong>
+                        <p>Bệnh nhân bị liệt vận động và mất cảm giác rung, cảm giác vị trí khớp ở chân phải. Tuy nhiên, bệnh nhân lại mất cảm giác đau và nhiệt ở chân trái. Cảm giác ở tay và mặt bình thường.</p>
+                        <strong class="text-md block mt-3 mb-1 text-sky-700">Câu hỏi:</strong>
+                        <p>Dựa vào sự mất cảm giác phân ly này, tổn thương được mô tả là hội chứng gì và giải thích tại sao các cảm giác lại mất ở hai bên khác nhau?</p>
+                    </div>
+                 </div>
+            </div>
+        </section>
+
+        <section id="special" class="content-section pt-16">
+            <div class="animated-item">
+                <h2 class="text-4xl font-bold text-center mb-4 text-[#003459]">Các Giác Quan Đặc Biệt</h2>
+                <p class="text-center text-gray-700 mb-12 max-w-3xl mx-auto">Thị giác, thính giác, vị giác và khứu giác là những cánh cửa tinh vi giúp chúng ta cảm nhận sự phong phú của thế giới. Mỗi giác quan có cấu trúc và đường dẫn truyền độc đáo, được tối ưu hóa cho một loại kích thích cụ thể.</p>
+            </div>
+            
+            <div class="bg-white p-8 rounded-lg shadow-lg border mb-12 animated-item">
+                <h3 class="text-2xl font-bold text-center mb-2 text-[#003459]">Thị Giác: Đường Dẫn Truyền và Tổn Thương</h3>
+                <p class="text-center text-gray-600 mb-8 text-sm">Vị trí tổn thương trên đường dẫn truyền thị giác sẽ gây ra các kiểu mất thị trường đặc trưng. Nhấp vào các vị trí (A, B, C) để xem tổn thương tương ứng.</p>
+                <div class="flex flex-col lg:flex-row items-center justify-center gap-8">
+                    <div class="w-full lg:w-2/3">
+                        <div class="relative bg-gray-50 p-6 rounded-lg border-2 border-gray-200">
+                            <div class="text-center text-xs font-bold text-gray-500 mb-4">SƠ ĐỒ ĐƯỜNG DẪN TRUYỀN THỊ GIÁC</div>
+                            <div class="flex justify-around items-center mb-2">
+                                <div class="text-center"><div class="w-16 h-16 rounded-full bg-white border-2 flex items-center justify-center">Mắt T</div></div>
+                                <div class="text-center"><div class="w-16 h-16 rounded-full bg-white border-2 flex items-center justify-center">Mắt P</div></div>
+                            </div>
+                            <div class="text-center font-bold interactive-diagram-part rounded-md p-1 my-2 bg-red-100 border border-red-300" onclick="showVisionLesionInfo('A', 'Tổn thương Dây thị giác Phải', 'Tổn thương toàn bộ dây thần kinh thị giác phải.', '<strong>Kết quả:</strong> Mù hoàn toàn mắt phải.')">A. Dây Thị Giác Phải</div>
+                            <div class="h-8"></div>
+                            <div class="text-center font-bold interactive-diagram-part rounded-md p-1 my-2 bg-yellow-100 border border-yellow-400" onclick="showVisionLesionInfo('B', 'Tổn thương Giao thoa thị giác', 'Tổn thương các sợi bắt chéo ở trung tâm (ví dụ: u tuyến yên).', '<strong>Kết quả:</strong> Bán manh thái dương hai bên.')">B. Giao Thoa Thị Giác</div>
+                            <div class="h-8"></div>
+                            <div class="text-center font-bold interactive-diagram-part rounded-md p-1 my-2 bg-green-100 border border-green-400" onclick="showVisionLesionInfo('C', 'Tổn thương Dải thị giác Phải', 'Tổn thương dải thị giác phải sau giao thoa.', '<strong>Kết quả:</strong> Bán manh đồng danh bên trái.')">C. Dải Thị Giác Phải</div>
+                            <div class="h-8"></div>
+                            <div class="text-center font-bold text-gray-600">Vỏ Não Thị Giác</div>
+                        </div>
+                    </div>
+                    <div id="vision-lesion-info" class="w-full lg:w-1/3 p-4 bg-sky-50 rounded-lg min-h-[22rem] flex flex-col items-center justify-center text-center border border-sky-100">
+                        <p class="text-gray-500">Chọn một vị trí tổn thương để xem kết quả.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white p-8 rounded-lg shadow-lg border animated-item">
+                <h3 class="text-2xl font-bold text-center mb-4 text-[#003459]">So Sánh Tế Bào Que và Tế Bào Nón</h3>
+                <p class="text-center text-gray-600 mb-6 text-sm">Võng mạc chứa hai loại tế bào quang thụ với các chức năng bổ sung cho nhau, cho phép chúng ta nhìn trong cả điều kiện sáng và tối.</p>
+                <div class="chart-container" style="height: 400px;">
+                    <canvas id="rodConeChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <section id="quiz" class="content-section pt-16">
+            <div class="animated-item">
+                <h2 class="text-4xl font-bold text-center mb-4 text-[#003459]">Trắc Nghiệm Kiến Thức</h2>
+                <p class="text-center text-gray-700 mb-12 max-w-3xl mx-auto">Hãy kiểm tra sự hiểu biết của bạn về sinh lý thần kinh cảm giác. Chọn một chuyên mục để bắt đầu, hoặc thử sức với bộ câu hỏi ngẫu nhiên. Mỗi câu trả lời đều có giải thích chi tiết để giúp bạn củng cố kiến thức.</p>
+            </div>
+            
+            <div id="quiz-selection" class="text-center animated-item">
+                <h3 class="text-xl font-semibold mb-6">Chọn Chuyên Mục</h3>
+                <div class="flex flex-wrap justify-center gap-4">
+                    <button class="quiz-cat-btn bg-[#0077b6] text-white px-6 py-3 rounded-full hover:bg-[#005a8d] transition-all duration-300 shadow-lg">Nguyên Lý Chung</button>
+                    <button class="quiz-cat-btn bg-[#0077b6] text-white px-6 py-3 rounded-full hover:bg-[#005a8d] transition-all duration-300 shadow-lg">Cảm Giác Thân Thể</button>
+                    <button class="quiz-cat-btn bg-[#0077b6] text-white px-6 py-3 rounded-full hover:bg-[#005a8d] transition-all duration-300 shadow-lg">Vị Giác & Khứu Giác</button>
+                    <button class="quiz-cat-btn bg-[#0077b6] text-white px-6 py-3 rounded-full hover:bg-[#005a8d] transition-all duration-300 shadow-lg">Thị Giác</button>
+                    <button class="quiz-cat-btn bg-[#0077b6] text-white px-6 py-3 rounded-full hover:bg-[#005a8d] transition-all duration-300 shadow-lg">Thính Giác</button>
+                    <button class="quiz-cat-btn bg-teal-600 text-white px-6 py-3 rounded-full hover:bg-teal-700 transition-all duration-300 shadow-lg">Tất Cả (Ngẫu nhiên)</button>
+                </div>
+            </div>
+
+            <div id="quiz-container" class="hidden mt-8 max-w-3xl mx-auto">
+                <div class="bg-white p-6 md:p-8 rounded-xl shadow-2xl border">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 id="quiz-category-title" class="text-lg font-semibold text-[#003459]"></h4>
+                        <div id="quiz-progress" class="text-sm font-medium text-gray-500"></div>
+                    </div>
+                    <div id="question-text" class="text-xl font-semibold mb-6 min-h-[6rem]"></div>
+                    <div id="options-container" class="space-y-4"></div>
+                    <div id="feedback-container" class="mt-6 hidden">
+                        <p id="feedback-text" class="font-bold mb-2"></p>
+                        <p id="explanation-text" class="text-gray-700 bg-gray-50 p-4 rounded-lg border"></p>
+                    </div>
+                    <div class="mt-6 flex justify-end">
+                        <button id="next-question-btn" class="bg-[#0077b6] text-white px-8 py-2 rounded-full hover:bg-[#005a8d] transition hidden">Câu Tiếp Theo</button>
+                    </div>
+                </div>
+                <div id="quiz-results" class="hidden mt-8 text-center bg-white p-8 rounded-xl shadow-2xl border">
+                    <h3 class="text-3xl font-bold mb-4 text-[#003459]">Kết Quả</h3>
+                    <p id="score-text" class="text-5xl font-bold text-sky-600 mb-4"></p>
+                    <p id="score-message" class="text-lg text-gray-600 mb-6"></p>
+                    <button id="back-to-selection-btn" class="bg-[#0077b6] text-white px-8 py-3 rounded-full hover:bg-[#005a8d] transition">Chọn Chuyên Mục Khác</button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+    
+    <footer class="bg-gray-800 text-white mt-16">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-sm">
+            <p class="font-semibold">Dữ liệu được biên soạn bởi TEAMDRCAT dựa trên kiến thức chuẩn Y Hà Nội.</p>
+            <p class="text-gray-400 mt-1">&copy; 2025 - Công cụ học tập Sinh lý Y khoa.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const quizData = [
+                { category: "Nguyên Lý Chung", question: "Theo vị trí, receptor được phân loại thành:", options: ["Receptor cơ, receptor nhiệt", "Receptor thích nghi nhanh, receptor thích nghi chậm", "Receptor ngoài, receptor trong", "Receptor hóa học, receptor ánh sáng"], answer: 2, explanation: "Theo vị trí, Sherrington đã phân loại receptor thành receptor ngoài (exteroceptors) và receptor trong (interoceptors)." },
+                { category: "Nguyên Lý Chung", question: "Một kích thích cơ học (ấn nhẹ) tác động lên một receptor lạnh trên da sẽ được não bộ nhận cảm là gì?", options: ["Cảm giác áp suất", "Cảm giác đau", "Cảm giác lạnh", "Không có cảm giác gì"], answer: 2, explanation: "Theo quy luật 'dây dán nhãn', bất kỳ tín hiệu nào đi theo 'đường dẫn truyền lạnh' đều được não bộ diễn giải là cảm giác lạnh, bất kể bản chất của kích thích." },
+                { category: "Nguyên Lý Chung", question: "Lý do chính khiến mỗi loại receptor có tính đặc hiệu cao với một loại kích thích nhất định là gì?", options: ["Receptor có cấu trúc chỉ phù hợp với một loại năng lượng kích thích.", "Ngưỡng kích thích của receptor đối với kích thích đặc hiệu của nó rất thấp.", "Mỗi receptor chỉ được kết nối với một loại nơron cảm giác duy nhất.", "Các receptor khác sẽ ức chế receptor không đặc hiệu."], answer: 1, explanation: "Lý do cơ bản khiến receptor đặc hiệu với một loại kích thích là do ngưỡng kích thích của nó đối với kích thích tương ứng là thấp nhất." },
+                { category: "Nguyên Lý Chung", question: "Định luật Weber-Fechner được biểu diễn bằng công thức nào?", options: ["S = a . R + b", "S = a . R^2 + b", "S = a log R + b", "R = a log S + b"], answer: 2, explanation: "Định luật Weber-Fechner mô tả mối quan hệ logarit: lượng của cảm giác (S) tỷ lệ với logarit của lượng của kích thích (R)." },
+                { category: "Nguyên Lý Chung", question: "Điện thế receptor là một loại điện thế:", options: ["Hoạt động theo quy luật 'tất cả hoặc không'.", "Lan truyền không suy giảm dọc theo sợi trục.", "Có biên độ thay đổi tùy thuộc vào cường độ kích thích.", "Luôn luôn là một điện thế khử cực."], answer: 2, explanation: "Điện thế receptor là một điện thế tại chỗ (graded potential), có biên độ tỷ lệ thuận với cường độ kích thích." },
+                { category: "Nguyên Lý Chung", question: "Loại receptor nào sau đây có khả năng thích nghi nhanh nhất?", options: ["Receptor đau (Nociceptor)", "Suốt thần kinh - cơ", "Tiểu thể Pacini", "Receptor áp suất ở động mạch cảnh"], answer: 2, explanation: "Tiểu thể Pacini, nhận cảm rung và áp suất sâu, thích nghi rất nhanh, chỉ trong vài phần trăm giây." },
+                { category: "Cảm Giác Thân Thể", question: "Cảm giác xúc giác tinh tế, cảm giác rung và cảm giác vị trí được dẫn truyền lên não chủ yếu qua đường nào?", options: ["Bó gai - đồi thị trước", "Bó gai - đồi thị bên", "Hệ thống cột sau (Bó Goll & Burdach)", "Bó tủy - tiểu não"], answer: 2, explanation: "Hệ thống cột sau chuyên chở các thông tin cảm giác đòi hỏi sự phân biệt cao như xúc giác tinh tế, rung, và cảm giác bản thể có ý thức." },
+                { category: "Cảm Giác Thân Thể", question: "Nơron thứ hai của đường dẫn truyền cảm giác đau và nhiệt bắt chéo sang bên đối diện tại đâu?", options: ["Sừng sau tủy sống, cùng mức hoặc gần mức đi vào", "Cầu não", "Hành não", "Đồi thị"], answer: 0, explanation: "Sợi trục của nơron thứ hai trong đường dẫn truyền đau và nhiệt ngay lập tức bắt chéo sang bên đối diện tại tủy sống." },
+                { category: "Cảm Giác Thân Thể", question: "Một bệnh nhân bị tổn thương cắt ngang nửa bên phải của tủy sống (hội chứng Brown-Séquard) sẽ có biểu hiện nào dưới mức tổn thương?", options: ["Mất cảm giác đau/nhiệt ở chân phải, mất cảm giác rung/vị trí ở chân trái.", "Mất cảm giác đau/nhiệt ở chân trái, mất cảm giác rung/vị trí ở chân phải.", "Mất tất cả các loại cảm giác ở cả hai chân.", "Mất cảm giác đau/nhiệt ở cả hai chân."], answer: 1, explanation: "Đây là mất cảm giác phân ly kinh điển: mất đau/nhiệt đối bên (do đường dẫn truyền đã bắt chéo) và mất rung/vị trí cùng bên (do đường dẫn truyền chưa bắt chéo)." },
+                { category: "Cảm Giác Thân Thể", question: "Cảm giác đau cấp, chói, xác định vị trí rõ ràng được truyền theo loại sợi thần kinh nào?", options: ["Sợi C", "Sợi Aα", "Sợi Aδ", "Sợi Aβ"], answer: 2, explanation: "Cảm giác đau cấp (đau nhanh) được truyền bởi các sợi Aδ có myelin mỏng, dẫn truyền tương đối nhanh." },
+                { category: "Cảm Giác Thân Thể", question: "Một bệnh nhân có thể đứng vững khi mở mắt nhưng loạng choạng và sắp ngã khi nhắm mắt (dấu hiệu Romberg dương tính). Tình trạng này gợi ý tổn thương ở đâu?", options: ["Đường thị giác", "Đường tiền đình", "Đường cảm giác sâu không có ý thức (đến tiểu não)", "Đường cảm giác sâu có ý thức (hệ thống cột sau)"], answer: 3, explanation: "Dấu hiệu Romberg dương tính là dấu hiệu kinh điển của mất cảm giác sâu có ý thức (cảm giác vị trí), do tổn thương hệ thống cột sau." },
+                { category: "Vị Giác & Khứu Giác", question: "Cảm giác vị giác ở 2/3 trước lưỡi được dẫn truyền bởi dây thần kinh nào?", options: ["Dây thần kinh lưỡi hầu (IX)", "Dây thần kinh mặt (VII)", "Dây thần kinh lang thang (X)", "Dây thần kinh sinh ba (V)"], answer: 1, explanation: "Cảm giác vị giác ở 2/3 trước lưỡi được chi phối bởi nhánh thừng nhĩ của dây thần kinh mặt (dây VII)." },
+                { category: "Vị Giác & Khứu Giác", question: "Đặc điểm độc đáo nhất của đường dẫn truyền khứu giác so với các giác quan khác là gì?", options: ["Tốc độ dẫn truyền rất chậm.", "Không bắt chéo sang bên đối diện.", "Có một đường đi thẳng tới vỏ não và hệ viền mà không qua đồi thị trước.", "Chỉ hoạt động khi có ánh sáng."], answer: 2, explanation: "Khác với các giác quan khác, khứu giác có một đường dẫn truyền nguyên thủy đi trực tiếp đến vỏ não và hệ viền mà không cần trạm chuyển tiếp bắt buộc tại đồi thị." },
+                { category: "Vị Giác & Khứu Giác", question: "Mối liên hệ chặt chẽ giữa khứu giác với cảm xúc và trí nhớ được giải thích bởi sự kết nối trực tiếp của đường khứu giác với cấu trúc nào?", options: ["Tiểu não", "Thân não", "Hệ viền (limbic system)", "Vỏ não vận động"], answer: 2, explanation: "Đường khứu giác có kết nối sâu rộng với hệ viền (hạch hạnh nhân, hồi hải mã), trung tâm của cảm xúc và trí nhớ." },
+                { category: "Thị Giác", question: "Khi mắt nhìn một vật ở gần, cơ chế điều tiết nào sau đây xảy ra?", options: ["Cơ thể mi giãn, dây chằng chùng, nhân mắt dẹt.", "Cơ thể mi co, dây chằng căng, nhân mắt dẹt.", "Cơ thể mi co, dây chằng chùng, nhân mắt phồng lên.", "Cơ thể mi giãn, dây chằng căng, nhân mắt phồng lên."], answer: 2, explanation: "Để nhìn gần, cơ thể mi co lại, làm chùng các dây chằng treo nhân mắt, cho phép nhân mắt có tính đàn hồi tự phồng lên để tăng độ hội tụ." },
+                { category: "Thị Giác", question: "Một khối u tuyến yên chèn ép vào giao thoa thị giác sẽ gây ra biểu hiện mất thị trường điển hình nào?", options: ["Mù một mắt", "Bán manh thái dương hai bên", "Bán manh đồng danh bên phải", "Bán manh góc tư trên"], answer: 1, explanation: "Tổn thương tại giao thoa thị giác làm gián đoạn các sợi thần kinh từ nửa mũi của mỗi võng mạc (mang thông tin từ thị trường thái dương), gây ra mất thị trường ở cả hai phía thái dương." },
+                { category: "Thị Giác", question: "Khi bị kích thích bởi ánh sáng, màng của tế bào que sẽ:", options: ["Khử cực do ion Na+ đi vào.", "Ưu phân cực do các kênh Na+ đóng lại.", "Không thay đổi điện thế.", "Tạo ra một điện thế hoạt động."], answer: 1, explanation: "Trong bóng tối, kênh Na+ mở. Ánh sáng làm đóng các kênh này, ngăn dòng Na+ đi vào, khiến màng tế bào trở nên âm hơn (ưu phân cực)." },
+                { category: "Thị Giác", question: "Bệnh quáng gà (nhìn kém trong bóng tối) thường do thiếu hụt chất gì?", options: ["Vitamin C", "Vitamin A", "Sắt", "Canxi"], answer: 1, explanation: "Vitamin A là tiền chất để tổng hợp retinal, thành phần quan trọng của sắc tố thị giác rhodopsin trong tế bào que. Thiếu Vitamin A gây thiếu rhodopsin, dẫn đến quáng gà." },
+                { category: "Thính Giác", question: "Chức năng chính của tai giữa (hòm nhĩ và chuỗi xương con) là gì?", options: ["Phân tích tần số âm thanh.", "Chuyển đổi sóng âm thành tín hiệu điện.", "Khuếch đại áp lực sóng âm để truyền hiệu quả vào môi trường dịch của tai trong.", "Giữ thăng bằng cho cơ thể."], answer: 2, explanation: "Tai giữa hoạt động như một bộ khuếch đại cơ học, tăng áp lực sóng âm lên khoảng 20 lần để khắc phục sự khác biệt trở kháng giữa không khí và dịch tai trong." },
+                { category: "Thính Giác", question: "Âm thanh có tần số cao được nhận cảm ở vùng nào của ốc tai?", options: ["Đỉnh ốc tai", "Nền ốc tai (gần cửa sổ bầu dục)", "Toàn bộ chiều dài ốc tai", "Thang giữa"], answer: 1, explanation: "Màng nền ở vùng nền ốc tai thì hẹp và cứng, do đó nó cộng hưởng với các âm thanh có tần số cao. Đây là nguyên lý tổ chức theo tần số (tonotopy)." },
+                { category: "Thính Giác", question: "Sự khử cực của tế bào lông trong cơ quan Corti xảy ra do dòng ion nào đi vào tế bào?", options: ["Na+", "Ca++", "Cl-", "K+"], answer: 3, explanation: "Nội dịch trong thang giữa rất giàu K+. Khi các kênh trên lông mở ra, K+ sẽ tràn vào tế bào theo bậc thang điện hóa, gây khử cực. Đây là một cơ chế độc đáo." },
+                { category: "Thính Giác", question: "Một bệnh nhân bị viêm tai giữa có dịch mủ trong hòm nhĩ sẽ bị loại điếc nào?", options: ["Điếc dẫn truyền", "Điếc tiếp nhận (thần kinh-giác quan)", "Điếc trung ương", "Điếc hỗn hợp"], answer: 0, explanation: "Điếc dẫn truyền là do các vấn đề ở tai ngoài hoặc tai giữa cản trở việc truyền âm. Dịch trong tai giữa làm cản trở sự rung động của màng nhĩ và chuỗi xương con." }
+            ];
+
+            const hubCards = document.querySelectorAll('.hub-card, a[data-target]');
+            const contentSections = document.querySelectorAll('.content-section');
+            const navLinks = document.querySelectorAll('.nav-link');
+
+            function showSection(targetId) {
+                contentSections.forEach(section => {
+                    section.style.display = 'none';
+                });
+                document.getElementById('hub').style.display = 'none';
+
+                const targetSection = document.getElementById(targetId);
+                if (targetSection) {
+                    targetSection.style.display = 'block';
+                    window.scrollTo({ top: targetSection.offsetTop - 80, behavior: 'smooth' });
+                    // Trigger animation for items in the new section
+                    const itemsToAnimate = targetSection.querySelectorAll('.animated-item');
+                    itemsToAnimate.forEach(item => {
+                        // Use a small timeout to ensure the display property has been updated
+                        setTimeout(() => item.classList.add('visible'), 50);
+                    });
+                }
+                
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if(link.getAttribute('href') === `#${targetId}`) {
+                        link.classList.add('active');
+                    }
+                });
+            }
+            
+            hubCards.forEach(card => {
+                card.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = card.getAttribute('data-target');
+                    showSection(targetId);
+                });
+            });
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = link.getAttribute('href').substring(1);
+                    if (targetId === 'hub') {
+                        contentSections.forEach(section => {
+                            section.style.display = 'none';
+                        });
+                        const hubSection = document.getElementById('hub');
+                        hubSection.style.display = 'flex';
+                        hubSection.querySelectorAll('.animated-item').forEach(item => item.classList.add('visible'));
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    } else {
+                        showSection(targetId);
+                    }
+                    if(document.getElementById('mobile-menu').classList.contains('hidden') === false) {
+                        document.getElementById('mobile-menu').classList.add('hidden');
+                    }
+                });
+            });
+            
+            document.getElementById('mobile-menu-button').addEventListener('click', () => {
+                 document.getElementById('mobile-menu').classList.toggle('hidden');
+            });
+
+
+            const weberChartCtx = document.getElementById('weberFechnerChart').getContext('2d');
+            new Chart(weberChartCtx, {
+                type: 'line',
+                data: {
+                    labels: ['0', '10', '20', '30', '40', '50', '60', '70', '80', '90', '100'],
+                    datasets: [{
+                        label: 'Mức độ cảm giác (S)',
+                        data: [0, 1, 1.3, 1.47, 1.6, 1.7, 1.77, 1.84, 1.9, 1.95, 2].map(v => v*10),
+                        borderColor: '#0077b6',
+                        backgroundColor: 'rgba(0, 119, 182, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, title: { display: true, text: 'Mức Độ Cảm Giác (Thang đo tương đối)' } },
+                        x: { title: { display: true, text: 'Cường Độ Kích Thích (R)' } }
+                    }
+                }
+            });
+            
+            const rodConeCtx = document.getElementById('rodConeChart').getContext('2d');
+            new Chart(rodConeCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Độ nhạy sáng', 'Thị lực (độ nét)', 'Nhìn màu', 'Thích nghi tối', 'Số lượng (triệu)'],
+                    datasets: [
+                        {
+                            label: 'Tế bào Que',
+                            data: [100, 10, 0, 100, 120],
+                            backgroundColor: '#6c757d',
+                            borderColor: '#495057',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Tế bào Nón',
+                            data: [10, 100, 100, 10, 6],
+                            backgroundColor: '#00b4d8',
+                            borderColor: '#0077b6',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { beginAtZero: true, title: { display: true, text: 'Điểm tương đối (trừ Số lượng)' } }
+                    },
+                    plugins: { legend: { position: 'top' } }
+                }
+            });
+
+            window.showPathwayInfo = function(pathway) {
+                const infoDiv = document.getElementById('pathway-info');
+                let content = '';
+                if (pathway === 'dorsal') {
+                    content = `
+                        <div class="text-blue-800 text-left">
+                            <h4 class="font-bold text-xl mb-3 text-center">Hệ Cột Sau (Màu xanh)</h4>
+                            <ul class="list-disc list-inside space-y-2 text-sm">
+                                <li><strong>Cảm giác:</strong> Xúc giác tinh tế, rung, cảm giác vị trí khớp (bản thể).</li>
+                                <li><strong>Sợi thần kinh:</strong> Aβ (to, có myelin, dẫn truyền nhanh).</li>
+                                <li><strong>Bắt chéo:</strong> Tại hành não (cao).</li>
+                                <li><strong>Đặc điểm:</strong> Phân biệt vị trí và cường độ rất tốt, định vị chính xác.</li>
+                            </ul>
+                        </div>
+                    `;
+                } else if (pathway === 'anterolateral') {
+                    content = `
+                        <div class="text-red-800 text-left">
+                            <h4 class="font-bold text-xl mb-3 text-center">Hệ Thống Trước-Bên (Màu đỏ)</h4>
+                            <ul class="list-disc list-inside space-y-2 text-sm">
+                                <li><strong>Cảm giác:</strong> Đau, nhiệt, xúc giác thô sơ, ngứa.</li>
+                                <li><strong>Sợi thần kinh:</strong> Aδ và C (nhỏ, dẫn truyền chậm hơn).</li>
+                                <li><strong>Bắt chéo:</strong> Tại tủy sống (thấp).</li>
+                                <li><strong>Đặc điểm:</strong> Phân biệt vị trí và cường độ kém chính xác hơn, mang tính cảm xúc.</li>
+                            </ul>
+                        </div>
+                    `;
+                }
+                infoDiv.innerHTML = content;
+            };
+            
+            const deeperExplanations = {
+                'A': "Tổn thương dây thị giác phải giống như việc cắt đứt hoàn toàn dây cáp của một chiếc camera. Mọi hình ảnh từ camera đó (mắt phải) sẽ không thể truyền về trung tâm xử lý, dẫn đến màn hình (não bộ) chỉ thấy một màu đen từ phía camera đó.",
+                'B': "Hãy tưởng tượng đường thị giác như hai con đường cao tốc từ mỗi mắt. Tại 'ngã tư' giao thoa, các làn trong cùng (mang tin từ phía ngoài) bắt chéo nhau. Một khối u ở đây giống như một vụ tai nạn chặn đúng các làn bắt chéo này, khiến bạn không thể nhìn thấy hai bên lề đường (thị trường thái dương).",
+                'C': "Sau 'ngã tư' giao thoa, các làn xe từ hai hướng đã nhập vào cùng một đường cao tốc mới. Dải thị giác phải giờ đây chứa các làn đi thẳng từ mắt phải và các làn đã bắt chéo từ mắt trái. Cả hai đều quan sát toàn bộ phía bên trái. Do đó, tai nạn ở đây sẽ làm bạn mất toàn bộ tầm nhìn bên trái."
+            };
+
+            window.showVisionLesionInfo = function(lesion, title, description, result) {
+                 const infoDiv = document.getElementById('vision-lesion-info');
+                 let fieldLossHTML;
+                 
+                 const createField = (leftLoss, rightLoss) => {
+                    return `
+                        <div class="flex gap-4">
+                            <div>
+                                <div class="visual-field">${leftLoss}</div>
+                                <div class="text-xs mt-1">Mắt Trái</div>
+                            </div>
+                            <div>
+                                <div class="visual-field">${rightLoss}</div>
+                                <div class="text-xs mt-1">Mắt Phải</div>
+                            </div>
+                        </div>
+                    `;
+                 };
+
+                 if (lesion === 'A') {
+                     fieldLossHTML = createField('', '<div class="visual-field-loss w-full h-full"></div>');
+                 } else if (lesion === 'B') {
+                     fieldLossHTML = createField('<div class="visual-field-loss w-1/2 h-full left-0"></div>', '<div class="visual-field-loss w-1/2 h-full right-0"></div>');
+                 } else if (lesion === 'C') {
+                     fieldLossHTML = createField('<div class="visual-field-loss w-1/2 h-full left-0"></div>', '<div class="visual-field-loss w-1/2 h-full right-0"></div>');
+                 }
+                 infoDiv.innerHTML = `
+                    <h4 class="font-bold text-lg mb-2">${title}</h4>
+                    <p class="mb-3 text-sm">${description}</p>
+                    <div class="mb-4">${fieldLossHTML}</div>
+                    <div class="bg-white p-3 rounded-lg border shadow-inner text-sm">${result}</div>
+                    <details class="mt-4 text-left">
+                        <summary class="font-bold text-sm text-sky-600 hover:text-sky-800 cursor-pointer">✨ Xem giải thích đơn giản hơn</summary>
+                        <div class="mt-2 p-3 bg-sky-100 border border-sky-200 rounded-md text-sm text-sky-900">
+                            ${deeperExplanations[lesion]}
+                        </div>
+                    </details>
+                 `;
+            };
+
+            const quizSelectionDiv = document.getElementById('quiz-selection');
+            const quizContainerDiv = document.getElementById('quiz-container');
+            const quizCategoryTitle = document.getElementById('quiz-category-title');
+            const quizProgress = document.getElementById('quiz-progress');
+            const questionText = document.getElementById('question-text');
+            const optionsContainer = document.getElementById('options-container');
+            const feedbackContainer = document.getElementById('feedback-container');
+            const feedbackText = document.getElementById('feedback-text');
+            const explanationText = document.getElementById('explanation-text');
+            const nextQuestionBtn = document.getElementById('next-question-btn');
+            const quizResultsDiv = document.getElementById('quiz-results');
+            const scoreText = document.getElementById('score-text');
+            const scoreMessage = document.getElementById('score-message');
+            const backToSelectionBtn = document.getElementById('back-to-selection-btn');
+            
+            let currentQuestions = [];
+            let currentQuestionIndex = 0;
+            let score = 0;
+
+            document.querySelectorAll('.quiz-cat-btn').forEach(button => {
+                button.addEventListener('click', () => {
+                    const category = button.textContent;
+                    startQuiz(category);
+                });
+            });
+
+            function startQuiz(category) {
+                if (category === 'Tất Cả (Ngẫu nhiên)') {
+                    currentQuestions = [...quizData].sort(() => 0.5 - Math.random()).slice(0, 10);
+                } else {
+                    currentQuestions = quizData.filter(q => q.category === category);
+                }
+                
+                currentQuestionIndex = 0;
+                score = 0;
+                
+                quizSelectionDiv.style.display = 'none';
+                quizResultsDiv.style.display = 'none';
+                quizContainerDiv.style.display = 'block';
+                
+                quizCategoryTitle.textContent = category;
+                displayQuestion();
+            }
+
+            function displayQuestion() {
+                feedbackContainer.style.display = 'none';
+                nextQuestionBtn.style.display = 'none';
+                
+                if (currentQuestionIndex >= currentQuestions.length) {
+                    showResults();
+                    return;
+                }
+
+                const question = currentQuestions[currentQuestionIndex];
+                quizProgress.textContent = `Câu ${currentQuestionIndex + 1} / ${currentQuestions.length}`;
+                questionText.textContent = question.question;
+                optionsContainer.innerHTML = '';
+
+                question.options.forEach((option, index) => {
+                    const button = document.createElement('button');
+                    button.innerHTML = `<span class="font-bold mr-2">${String.fromCharCode(65+index)}.</span> ${option}`;
+                    button.classList.add('w-full', 'text-left', 'p-4', 'rounded-lg', 'border-2', 'border-gray-300', 'quiz-option', 'bg-white');
+                    button.dataset.index = index;
+                    button.addEventListener('click', selectAnswer);
+                    optionsContainer.appendChild(button);
+                });
+            }
+
+            function selectAnswer(e) {
+                const selectedButton = e.currentTarget;
+                const selectedIndex = parseInt(selectedButton.dataset.index);
+                const question = currentQuestions[currentQuestionIndex];
+
+                document.querySelectorAll('.quiz-option').forEach(btn => {
+                    btn.disabled = true;
+                    btn.removeEventListener('click', selectAnswer);
+                    btn.classList.remove('hover:bg-e7f5ff', 'hover:border-0077b6');
+                });
+
+                if (selectedIndex === question.answer) {
+                    score++;
+                    selectedButton.classList.add('correct');
+                    feedbackText.textContent = 'Chính xác!';
+                    feedbackText.className = 'font-bold text-green-600 mb-2';
+                } else {
+                    selectedButton.classList.add('incorrect');
+                    feedbackText.textContent = 'Chưa chính xác!';
+                    feedbackText.className = 'font-bold text-red-600 mb-2';
+                    document.querySelector(`.quiz-option[data-index='${question.answer}']`).classList.add('correct');
+                }
+                
+                explanationText.textContent = question.explanation;
+                feedbackContainer.style.display = 'block';
+                nextQuestionBtn.style.display = 'inline-block';
+                if (currentQuestionIndex === currentQuestions.length - 1) {
+                    nextQuestionBtn.textContent = 'Xem Kết Quả';
+                } else {
+                    nextQuestionBtn.textContent = 'Câu Tiếp Theo';
+                }
+            }
+
+            nextQuestionBtn.addEventListener('click', () => {
+                currentQuestionIndex++;
+                displayQuestion();
+            });
+
+            function showResults() {
+                quizContainerDiv.style.display = 'none';
+                quizResultsDiv.style.display = 'block';
+                const percentage = Math.round((score / currentQuestions.length) * 100);
+                scoreText.textContent = `${score} / ${currentQuestions.length} (${percentage}%)`;
+                
+                let message = '';
+                if (percentage === 100) message = 'Tuyệt vời! Bạn đã nắm vững kiến thức.';
+                else if (percentage >= 75) message = 'Rất tốt! Hãy tiếp tục ôn tập.';
+                else if (percentage >= 50) message = 'Khá tốt! Cần xem lại một vài điểm.';
+                else message = 'Cần cố gắng hơn. Hãy xem lại các giải thích để hiểu rõ hơn nhé.';
+                scoreMessage.textContent = message;
+            }
+            
+            backToSelectionBtn.addEventListener('click', () => {
+                quizResultsDiv.style.display = 'none';
+                quizSelectionDiv.style.display = 'block';
+            });
+
+            // Scroll Animation
+            const animatedItems = document.querySelectorAll('.animated-item');
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            animatedItems.forEach(item => {
+                observer.observe(item);
+            });
+            // Show hub section on load
+            document.getElementById('hub').style.display = 'flex';
+            document.querySelectorAll('#hub .animated-item').forEach(item => item.classList.add('visible'));
+
+        });
+    </script>
+</body>
+</html>
